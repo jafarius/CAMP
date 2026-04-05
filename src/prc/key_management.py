@@ -49,6 +49,7 @@ class FileKeyProvider(KeyProvider):
     def get_public_key_hex(self) -> str:
         if self._public_key_hex is None:
             self._compute_public_key()
+        assert self._public_key_hex is not None
         return self._public_key_hex
 
     def sign(self, data: bytes) -> str:
@@ -86,6 +87,7 @@ class EnvKeyProvider(KeyProvider):
         ).hex()
 
     def get_public_key_hex(self) -> str:
+        assert self._public_key_hex is not None
         return self._public_key_hex
 
     def sign(self, data: bytes) -> str:
@@ -122,6 +124,7 @@ class HexKeyProvider(KeyProvider):
         ).hex()
 
     def get_public_key_hex(self) -> str:
+        assert self._public_key_hex is not None
         return self._public_key_hex
 
     def sign(self, data: bytes) -> str:
@@ -138,6 +141,7 @@ class MockKeyProvider(KeyProvider):
     def __init__(self, key_hex: Optional[str] = None):
         from prc.crypto import generate_key_pair, sign
 
+        self._public_key_hex: Optional[str] = None
         if key_hex is None:
             key_hex, pk_hex = generate_key_pair()
             self._public_key_hex = pk_hex
@@ -159,6 +163,7 @@ class MockKeyProvider(KeyProvider):
                 encoding=serialization.Encoding.Raw,
                 format=serialization.PublicFormat.Raw,
             ).hex()
+        assert self._public_key_hex is not None
         return self._public_key_hex
 
     def sign(self, data: bytes) -> str:

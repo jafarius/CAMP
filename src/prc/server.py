@@ -65,6 +65,9 @@ class LogServer:
 
     @property
     def server_public_key_hex(self) -> str:
+        if self._server_public_key_hex is None:
+            self._compute_server_public_key()
+        assert self._server_public_key_hex is not None
         return self._server_public_key_hex
 
     @contextmanager
@@ -261,7 +264,7 @@ class LogServer:
         limit: int = 100,
     ) -> List[Dict[str, Any]]:
         conditions = []
-        params = []
+        params: List[Any] = []
         if object_type:
             conditions.append("object_type = ?")
             params.append(object_type)
@@ -399,4 +402,4 @@ class LogServer:
 
     def get_size(self) -> int:
         with self._db() as conn:
-            return conn.execute("SELECT COUNT(*) FROM log_entries").fetchone()[0]
+            return int(conn.execute("SELECT COUNT(*) FROM log_entries").fetchone()[0])

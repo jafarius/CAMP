@@ -100,7 +100,7 @@ def verify_inclusion(leaf: str, proof: Dict[str, Any]) -> bool:
                 current = _internal_hash(step["hash"], current)
             else:
                 current = _internal_hash(current, step["hash"])
-        return current == proof["root"]
+        return bool(current == proof["root"])
     except (ValueError, KeyError, TypeError):
         return False
 
@@ -108,7 +108,7 @@ def verify_inclusion(leaf: str, proof: Dict[str, Any]) -> bool:
 class TransparencyLog:
     """Append-only transparency log with Merkle tree inclusion proofs."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.entries: List[TransparencyRecord] = []
         self._leaf_hashes: List[str] = []
         self._root_hash: Optional[str] = None

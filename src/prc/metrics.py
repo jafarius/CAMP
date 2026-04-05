@@ -47,7 +47,7 @@ class MetricHistogram:
 
 
 class MetricsRegistry:
-    def __init__(self):
+    def __init__(self) -> None:
         self.counters: Dict[str, MetricCounter] = {}
         self.histograms: Dict[str, MetricHistogram] = {}
 

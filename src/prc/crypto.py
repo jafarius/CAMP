@@ -1,6 +1,6 @@
 import hashlib
 import hmac
-from typing import Any, Dict, Union
+from typing import Any, Dict, Tuple, Union
 
 import cbor2
 from cryptography.exceptions import InvalidSignature
@@ -64,6 +64,8 @@ def sign(private_key_hex: str, data: Union[bytes, Dict[str, Any]]) -> str:
         private_key = ed25519.Ed25519PrivateKey.from_private_bytes(sk_bytes)
         signature = private_key.sign(data_bytes)
         return signature.hex()
+    except ValueError as e:
+        raise CryptoError(f"Invalid private key format: {e}")
     finally:
         secure_zero(bytearray(sk_bytes))
 
@@ -85,7 +87,7 @@ def verify(public_key_hex: str, data: Union[bytes, Dict[str, Any]], signature_he
         public_key = ed25519.Ed25519PublicKey.from_public_bytes(pk_bytes)
         public_key.verify(sig_bytes, data_bytes)
         return True
-    except InvalidSignature:
+    except (InvalidSignature, ValueError):
         return False
 
 
@@ -107,7 +109,7 @@ def verify_strict(
     try:
         public_key = ed25519.Ed25519PublicKey.from_public_bytes(pk_bytes)
     except ValueError as e:
-        raise VerificationError(f"Invalid public key: {e}")
+        raise VerificationError(f"Invalid public key length or format: {e}")
 
     try:
         public_key.verify(sig_bytes, data_bytes)
@@ -115,7 +117,7 @@ def verify_strict(
         raise VerificationError("Signature verification failed")
 
 
-def generate_key_pair():
+def generate_key_pair() -> Tuple[str, str]:
     """Generate a new Ed25519 key pair. Returns (private_key_hex, public_key_hex)."""
     private_key = ed25519.Ed25519PrivateKey.generate()
     public_key = private_key.public_key()

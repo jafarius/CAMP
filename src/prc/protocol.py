@@ -29,7 +29,7 @@ _ORIGIN_TYPES = frozenset(
 class ProvenanceBundle:
     """A collection of PRC objects for an asset and its history."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.identities: Dict[str, IdentityDocument] = {}
         self.manifests: Dict[str, AssetManifest] = {}
         self.assertions: Dict[str, List[Assertion]] = {}

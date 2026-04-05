@@ -18,7 +18,7 @@ def prc_assertion_to_c2pa(assertion: Assertion) -> Dict[str, Any]:
         "reviewed": "c2pa.reviewed",
     }.get(assertion.assertion_type, "c2pa.modified")
 
-    result = {
+    result: Dict[str, Any] = {
         "@context": ["https://www.w3.org/2018/credentials/v1"],
         "type": ["AssertionSchema"],
         "action": c2pa_action,
@@ -88,7 +88,7 @@ def c2pa_to_prc_assertion(c2pa: Dict[str, Any], asset_id: str, signer_id: str) -
 
 def prc_manifest_to_c2pa_claims(manifest: AssetManifest) -> Dict[str, Any]:
     """Convert a PRC AssetManifest to C2PA claim format."""
-    claim = {
+    claim: Dict[str, Any] = {
         "claim_generator": "PRC/0.3.0",
         "title": manifest.asset_id,
         "format": manifest.media_type,
@@ -118,7 +118,7 @@ def prc_manifest_to_c2pa_hash_uri(manifest: AssetManifest) -> str:
 
 def prc_bundle_to_c2pa_manifest(bundle_data: Dict[str, Any]) -> Dict[str, Any]:
     """Convert a PRC provenance bundle to a C2PA manifest format."""
-    c2pa_manifest = {
+    c2pa_manifest: Dict[str, Any] = {
         "vendor": "prc-provenance",
         "claim": {
             "assertions": [],
@@ -148,7 +148,7 @@ def prc_bundle_to_c2pa_manifest(bundle_data: Dict[str, Any]) -> Dict[str, Any]:
 
 def c2pa_manifest_to_prc_bundle(c2pa: Dict[str, Any]) -> Dict[str, Any]:
     """Convert a C2PA manifest to a PRC provenance bundle format."""
-    bundle = {
+    bundle: Dict[str, Any] = {
         "identities": [],
         "manifests": [],
         "assertions": {},
