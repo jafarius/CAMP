@@ -1,0 +1,4 @@
+# file: C:\Users\MuhammadJa'far\AntiGravityProjects\PRC\src\prc\cli.py
+# hypothesis_version: 6.151.10
+
+[500, 1024, '+', ', ', '--asset-id', '--bundle', '--expires-at', '--media-type', '--op', '--out-key', '--type', '--verbose', '-v', '0123456789abcdef', 'Asset %s captured.', 'Enable debug logging', 'File %s not found.', 'File error: %s', 'File to record', 'File to verify', 'Key error: %s', 'New file', 'Operation type', 'PRC_PRIVATE_KEY', 'Parent asset ID(s)', '__main__', 'assertion', 'bundle.json', 'capture', 'captured_by_device', 'command', 'created', 'edit', 'edited', 'file', 'identity', 'identity_id', 'init-identity', 'log-status', 'manifest', 'name', 'op', 'parent_ids', 'parents', 'person', 'prc', 'private_key', 'private_key.hex', 'source', 'store_true', 'verify', 'w']
