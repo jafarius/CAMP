@@ -1,15 +1,14 @@
 """Benchmarks for PRC operations at scale."""
 
-import time
-import tempfile
 import os
-from pathlib import Path
+import tempfile
+import time
 
-from prc.crypto import canonical_hash, sign, verify, generate_key_pair, stream_hash
-from prc.models import IdentityDocument, IdentityType, AssetManifest, Assertion
-from prc.protocol import ProvenanceBundle, verify_provenance
-from prc.log import TransparencyLog, MerkleTree
+from prc.crypto import canonical_hash, generate_key_pair, sign, stream_hash, verify
+from prc.log import MerkleTree, TransparencyLog
 from prc.media_type import detect_media_type
+from prc.models import Assertion, AssetManifest, IdentityDocument, IdentityType
+from prc.protocol import ProvenanceBundle, verify_provenance
 
 
 def _make_bundle():

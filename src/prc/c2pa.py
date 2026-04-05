@@ -1,11 +1,9 @@
-"""C2PA compatibility layer: map PRC objects to/from C2PA manifest assertions."""
-
 import hashlib
 import json
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
 
-from prc.models import IdentityDocument, AssetManifest, Assertion, TransparencyRecord
+from prc.models import Assertion, AssetManifest
 
 
 def prc_assertion_to_c2pa(assertion: Assertion) -> Dict[str, Any]:
@@ -91,7 +89,7 @@ def c2pa_to_prc_assertion(c2pa: Dict[str, Any], asset_id: str, signer_id: str) -
 def prc_manifest_to_c2pa_claims(manifest: AssetManifest) -> Dict[str, Any]:
     """Convert a PRC AssetManifest to C2PA claim format."""
     claim = {
-        "claim_generator": "PRC/0.2.0",
+        "claim_generator": "PRC/0.3.0",
         "title": manifest.asset_id,
         "format": manifest.media_type,
         "instance_id": f"urn:uuid:{manifest.asset_id}",

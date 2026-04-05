@@ -4,21 +4,16 @@ import json
 import logging
 import time
 from collections import defaultdict
-from http.server import HTTPServer, BaseHTTPRequestHandler
-from typing import Any, Callable, Dict, Optional, Tuple
-from urllib.parse import urlparse, parse_qs
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Any, Dict, Optional
+from urllib.parse import parse_qs, urlparse
 
-from prc.server import LogServer
 from prc.metrics import (
     metrics,
-    prc_verifications_total,
-    prc_verifications_failed,
-    prc_assertions_verified_total,
-    prc_assertions_failed_total,
     prc_log_entries_total,
     prc_log_entry_type_total,
-    prc_verification_duration_seconds,
 )
+from prc.server import LogServer
 
 logger = logging.getLogger(__name__)
 

@@ -1,18 +1,13 @@
-"""PRC CLI for managing content provenance."""
-
-import json
+import argparse
 import logging
 import os
-import sys
-import argparse
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
 
-from .models import IdentityDocument, IdentityType, AssetManifest, Assertion, AssertionType
-from .crypto import generate_key_pair, canonical_hash, sign
-from .protocol import ProvenanceBundle, verify_provenance, VerificationResult
 from .bundle import load_bundle, save_bundle
+from .crypto import canonical_hash, generate_key_pair, sign
+from .models import Assertion, AssetManifest, IdentityDocument, IdentityType
+from .protocol import verify_provenance
 
 logger = logging.getLogger("prc")
 
@@ -82,7 +77,7 @@ def main():
     verify_parser = subparsers.add_parser("verify", help="Verify a file's provenance")
     verify_parser.add_argument("file", help="File to verify")
 
-    log_parser = subparsers.add_parser("log-status", help="Show transparency log state")
+    subparsers.add_parser("log-status", help="Show transparency log state")
 
     serve_parser = subparsers.add_parser("serve", help="Start the networked log server")
     serve_parser.add_argument("--host", default="0.0.0.0", help="Host to bind to")

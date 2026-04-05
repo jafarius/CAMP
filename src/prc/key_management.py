@@ -26,7 +26,7 @@ class FileKeyProvider(KeyProvider):
     """Reads Ed25519 private key from a file."""
 
     def __init__(self, path: str):
-        from prc.crypto import sign, verify
+        from prc.crypto import sign
 
         self._path = Path(path)
         self._key_hex = self._path.read_text().strip()
@@ -35,8 +35,8 @@ class FileKeyProvider(KeyProvider):
         self._compute_public_key()
 
     def _compute_public_key(self) -> None:
-        from cryptography.hazmat.primitives.asymmetric import ed25519
         from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ed25519
 
         sk_bytes = bytes.fromhex(self._key_hex)
         private_key = ed25519.Ed25519PrivateKey.from_private_bytes(sk_bytes)
@@ -74,8 +74,8 @@ class EnvKeyProvider(KeyProvider):
         self._compute_public_key()
 
     def _compute_public_key(self) -> None:
-        from cryptography.hazmat.primitives.asymmetric import ed25519
         from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ed25519
 
         sk_bytes = bytes.fromhex(self._key_hex)
         private_key = ed25519.Ed25519PrivateKey.from_private_bytes(sk_bytes)
@@ -110,8 +110,8 @@ class HexKeyProvider(KeyProvider):
         self._compute_public_key()
 
     def _compute_public_key(self) -> None:
-        from cryptography.hazmat.primitives.asymmetric import ed25519
         from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ed25519
 
         sk_bytes = bytes.fromhex(self._key_hex)
         private_key = ed25519.Ed25519PrivateKey.from_private_bytes(sk_bytes)
@@ -136,7 +136,7 @@ class MockKeyProvider(KeyProvider):
     """In-memory key provider for testing."""
 
     def __init__(self, key_hex: Optional[str] = None):
-        from prc.crypto import sign, generate_key_pair
+        from prc.crypto import generate_key_pair, sign
 
         if key_hex is None:
             key_hex, pk_hex = generate_key_pair()
@@ -149,8 +149,8 @@ class MockKeyProvider(KeyProvider):
 
     def get_public_key_hex(self) -> str:
         if self._public_key_hex is None:
-            from cryptography.hazmat.primitives.asymmetric import ed25519
             from cryptography.hazmat.primitives import serialization
+            from cryptography.hazmat.primitives.asymmetric import ed25519
 
             sk_bytes = bytes.fromhex(self._key_hex)
             private_key = ed25519.Ed25519PrivateKey.from_private_bytes(sk_bytes)

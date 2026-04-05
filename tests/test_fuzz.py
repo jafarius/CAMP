@@ -1,21 +1,15 @@
 """Property-based and fuzzing tests for PRC using Hypothesis."""
 
-import pytest
-from hypothesis import given, settings, assume, strategies as st
 from datetime import datetime, timezone
 
-from prc.crypto import (
-    canonical_hash,
-    sign,
-    verify,
-    generate_key_pair,
-    verify_strict,
-    VerificationError,
-)
-from prc.models import IdentityDocument, IdentityType, AssetManifest, Assertion
-from prc.log import MerkleTree, verify_inclusion, TransparencyLog
-from prc.bundle import bundle_to_json, bundle_from_json
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
+
+from prc.bundle import bundle_from_json, bundle_to_json
+from prc.crypto import canonical_hash, generate_key_pair, sign, verify
+from prc.log import MerkleTree, verify_inclusion
 from prc.media_type import detect_media_type
+from prc.models import Assertion, AssetManifest, IdentityDocument, IdentityType
 
 
 class TestFuzzCanonicalHash:

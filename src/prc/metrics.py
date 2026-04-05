@@ -1,7 +1,6 @@
 """Prometheus metrics for PRC operations."""
 
 from typing import Dict, Optional
-import time
 
 
 class MetricCounter:

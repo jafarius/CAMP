@@ -6,11 +6,9 @@ import logging
 import sqlite3
 import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from prc.crypto import generate_key_pair, sign, verify
+from prc.crypto import generate_key_pair, sign
 from prc.log import MerkleTree, verify_inclusion
 
 logger = logging.getLogger(__name__)
@@ -54,8 +52,8 @@ class LogServer:
         self._compute_server_public_key()
 
     def _compute_server_public_key(self) -> None:
-        from cryptography.hazmat.primitives.asymmetric import ed25519
         from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ed25519
 
         sk_bytes = bytes.fromhex(self._server_key_hex)
         private_key = ed25519.Ed25519PrivateKey.from_private_bytes(sk_bytes)
@@ -190,10 +188,11 @@ class LogServer:
         root_hash = self._compute_root_hash()
         timestamp = time.time()
         sig = self._sign_tree_head(tree_size, timestamp, root_hash)
-        conn.execute(
-            "INSERT INTO signed_tree_heads (tree_size, timestamp, root_hash, signature) VALUES (?, ?, ?, ?)",
-            (tree_size, timestamp, root_hash, sig),
+        sql = (
+            "INSERT INTO signed_tree_heads (tree_size, timestamp, root_hash, signature) "
+            "VALUES (?, ?, ?, ?)"
         )
+        conn.execute(sql, (tree_size, timestamp, root_hash, sig))
         return SignedTreeHead(tree_size, timestamp, root_hash, sig)
 
     def submit(self, obj: Any, obj_type: str) -> Dict[str, Any]:
@@ -203,10 +202,11 @@ class LogServer:
 
         with self._db() as conn:
             index = conn.execute("SELECT COUNT(*) FROM log_entries").fetchone()[0]
-            conn.execute(
-                "INSERT INTO log_entries (log_index, object_hash, object_type, object_data, timestamp) VALUES (?, ?, ?, ?, ?)",
-                (index, obj_hash, obj_type, obj_data, timestamp),
+            sql = (
+                "INSERT INTO log_entries (log_index, object_hash, object_type, "
+                "object_data, timestamp) VALUES (?, ?, ?, ?, ?)"
             )
+            conn.execute(sql, (index, obj_hash, obj_type, obj_data, timestamp))
 
             leaves = self._get_leaf_hashes()
             tree = MerkleTree(leaves)
@@ -299,10 +299,12 @@ class LogServer:
 
     def register_manifest(self, manifest: Dict[str, Any]) -> Dict[str, Any]:
         with self._db() as conn:
+            sql = """INSERT OR REPLACE INTO manifests
+                   (asset_id, content_hash, media_type, created_at, creator_id,
+                    parent_asset_ids, metadata_hash)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)"""
             conn.execute(
-                """INSERT OR REPLACE INTO manifests
-                   (asset_id, content_hash, media_type, created_at, creator_id, parent_asset_ids, metadata_hash)
-                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                sql,
                 (
                     manifest["asset_id"],
                     manifest["content_hash"],
@@ -317,10 +319,12 @@ class LogServer:
 
     def register_assertion(self, assertion: Dict[str, Any]) -> Dict[str, Any]:
         with self._db() as conn:
+            sql = """INSERT OR REPLACE INTO assertions
+                   (assertion_id, asset_id, signer_id, assertion_type, payload,
+                    created_at, signature)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)"""
             conn.execute(
-                """INSERT OR REPLACE INTO assertions
-                   (assertion_id, asset_id, signer_id, assertion_type, payload, created_at, signature)
-                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                sql,
                 (
                     assertion["assertion_id"],
                     assertion["asset_id"],
@@ -342,10 +346,11 @@ class LogServer:
                 obj_hash = hashlib.sha256(obj_data.encode()).hexdigest()
                 timestamp = time.time()
                 index = conn.execute("SELECT COUNT(*) FROM log_entries").fetchone()[0]
-                conn.execute(
-                    "INSERT INTO log_entries (log_index, object_hash, object_type, object_data, timestamp) VALUES (?, ?, ?, ?, ?)",
-                    (index, obj_hash, obj_type, obj_data, timestamp),
+                sql = (
+                    "INSERT INTO log_entries (log_index, object_hash, object_type, "
+                    "object_data, timestamp) VALUES (?, ?, ?, ?, ?)"
                 )
+                conn.execute(sql, (index, obj_hash, obj_type, obj_data, timestamp))
                 results.append(
                     {"log_index": index, "object_hash": obj_hash, "object_type": obj_type}
                 )

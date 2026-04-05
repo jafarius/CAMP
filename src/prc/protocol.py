@@ -2,13 +2,18 @@
 
 import logging
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Dict, List, Optional, Set, Tuple
 
-from .models import AssertionType
-from .models import IdentityDocument, AssetManifest, Assertion, TransparencyRecord
 from .crypto import canonical_hash, verify
-from .log import TransparencyLog, verify_inclusion
+from .log import TransparencyLog
+from .models import (
+    Assertion,
+    AssertionType,
+    AssetManifest,
+    IdentityDocument,
+    TransparencyRecord,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +126,10 @@ def _check_temporal_ordering(
     manifests: Dict[str, AssetManifest],
     identities: Dict[str, IdentityDocument],
 ) -> List[str]:
-    """Check that assertion timestamps are not before their parent asset creation. Returns warnings."""
+    """
+    Check that assertion timestamps are not before their parent asset creation.
+    Returns warnings.
+    """
     warnings: List[str] = []
     for assertion in assertions:
         manifest = manifests.get(assertion.asset_id)
@@ -131,9 +139,8 @@ def _check_temporal_ordering(
             )
         signer = identities.get(assertion.signer_id)
         if signer and signer.is_expired(assertion.created_at):
-            warnings.append(
-                f"Signer {assertion.signer_id} was expired at assertion time {assertion.created_at.isoformat()}"
-            )
+            msg = f"Signer {assertion.signer_id} was expired at {assertion.created_at.isoformat()}"
+            warnings.append(msg)
     return warnings
 
 

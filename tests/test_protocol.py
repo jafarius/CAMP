@@ -1,31 +1,31 @@
 import os
-import json
-import pytest
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from prc.models import (
-    IdentityDocument,
-    IdentityType,
-    AssetManifest,
-    Assertion,
-    AssertionType,
-)
+import pytest
+
+from prc.bundle import bundle_from_json, bundle_to_json, load_bundle, save_bundle
+from prc.cli import MAX_FILE_SIZE, _read_file_safe, _read_private_key
 from prc.crypto import (
-    generate_key_pair,
+    CryptoError,
+    VerificationError,
     canonical_hash,
+    generate_key_pair,
     sign,
     verify,
     verify_strict,
-    CryptoError,
-    VerificationError,
+)
+from prc.log import MerkleTree, TransparencyLog, verify_inclusion
+from prc.models import (
+    Assertion,
+    AssertionType,
+    AssetManifest,
+    IdentityDocument,
+    IdentityType,
 )
 from prc.protocol import ProvenanceBundle, verify_provenance
-from prc.log import TransparencyLog, MerkleTree, verify_inclusion
-from prc.bundle import bundle_to_json, bundle_from_json, save_bundle, load_bundle
-from prc.cli import _read_private_key, _read_file_safe, MAX_FILE_SIZE
 
 
 def _make_bundle():
@@ -650,7 +650,7 @@ class TestCLI:
 class TestProvenanceBundle:
     def test_add_log_entry_encapsulation(self):
         bundle = _make_bundle()
-        entry = bundle.log.submit({"test": "data"}, "test")
+        bundle.log.submit({"test": "data"}, "test")
         assert len(bundle.log.entries) == 1
         assert bundle.log.verify_entry(0)
 

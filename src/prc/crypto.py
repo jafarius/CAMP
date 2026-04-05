@@ -1,12 +1,11 @@
 import hashlib
 import hmac
-import os
-import cbor2
-from datetime import datetime
 from typing import Any, Dict, Union
-from cryptography.hazmat.primitives.asymmetric import ed25519
-from cryptography.hazmat.primitives import serialization
+
+import cbor2
 from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ed25519
 
 
 class CryptoError(Exception):

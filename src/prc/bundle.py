@@ -1,11 +1,11 @@
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from .models import IdentityDocument, AssetManifest, Assertion, TransparencyRecord
-from .protocol import ProvenanceBundle
 from .log import TransparencyLog
+from .models import Assertion, AssetManifest, IdentityDocument
+from .protocol import ProvenanceBundle
 
 
 def _parse_datetime(v: Any) -> Any:
