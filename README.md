@@ -66,6 +66,15 @@ camp encode --map access_map.json --in secret.txt --artifact secret.art
 camp decode --map access_map.json --artifact secret.art --out decrypted.txt
 ```
 
+### 4. Other Useful Commands
+```bash
+# Validate your AccessMap schema directly without encoding
+camp validate --map access_map.json
+
+# Inspect an artifact's metadata safely without decoding
+camp inspect --artifact secret.art
+```
+
 ## Access Map Configuration
 
 ### Selector Types
@@ -103,6 +112,14 @@ camp decode --map access_map.json --artifact secret.art --out decrypted.txt
 
 ```python
 from camp.core import encode_payload, decode_payload
+from camp.validation import validate_access_map
+from camp.exceptions import CAMPError
+
+# Validate AccessMap
+try:
+    validate_access_map(access_map)
+except CAMPError as e:
+    print(f"Invalid map: {e}")
 
 # Encode
 artifact, ciphertext = encode_payload(payload_bytes, access_map)
@@ -120,10 +137,12 @@ pytest tests/ -v
 
 Tests cover:
 - End-to-end encoding/decoding
-- Tamper detection
-- Wrong key rejection
-- Boundary condition safety
+- Error-path coverage (invalid JSON structure handling)
+- Tamper detection via CRC
+- Cryptographic timing protections and determinism
+- Boundary condition safety checks
 - Artifact format validation
+- Property-based testing with Hypothesis
 
 ## Contributing
 

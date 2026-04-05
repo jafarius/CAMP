@@ -11,11 +11,15 @@ algorithms from the Python cryptography library.
 import hashlib
 import json
 import os
+import struct
 from typing import Dict, Any, Optional
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import zlib
+import hmac
+
+from .exceptions import CryptoError
 
 
 def sha256(data: bytes) -> bytes:
@@ -105,12 +109,12 @@ def derive_key(master_seed: bytes, salt: bytes, iterations: int = 200000) -> byt
         32-byte derived encryption key
         
     Raises:
-        ValueError: If master_seed is not 32 bytes or salt is not 16 bytes
+        CryptoError: If master_seed is not 32 bytes or salt is not 16 bytes
     """
     if len(master_seed) != 32:
-        raise ValueError("Master seed must be 32 bytes")
+        raise CryptoError("Master seed must be 32 bytes")
     if len(salt) != 16:
-        raise ValueError("Salt must be 16 bytes")
+        raise CryptoError("Salt must be 16 bytes")
         
     kdf = PBKDF2HMAC(
         algorithm=hashes.SHA256(),
@@ -135,11 +139,30 @@ def derive_nonce2(nonce: bytes) -> bytes:
         12-byte derived nonce
         
     Raises:
-        ValueError: If nonce is not 12 bytes
+        CryptoError: If nonce is not 12 bytes
     """
     if len(nonce) != 12:
-        raise ValueError("Nonce must be 12 bytes")
+        raise CryptoError("Nonce must be 12 bytes")
     return sha256(nonce + b'\x01')[:12]
+
+
+def derive_chunk_nonce(base_nonce: bytes, chunk_index: int) -> bytes:
+    """
+    Derive a unique nonce for a specific chunk in streaming mode.
+
+    Ensures each chunk has a unique nonce derived from the base nonce 
+    and its position, preventing chunk reordering or duplication attacks.
+
+    Args:
+        base_nonce: Original 12-byte nonce from artifact
+        chunk_index: 0-indexed position of the chunk
+
+    Returns:
+        12-byte derived nonce for the chunk
+    """
+    if len(base_nonce) != 12:
+        raise CryptoError("Base nonce must be 12 bytes")
+    return sha256(base_nonce + struct.pack('>Q', chunk_index))[:12]
 
 
 def encrypt_aes_gcm(key: bytes, nonce: bytes, plaintext: bytes, 
@@ -160,13 +183,13 @@ def encrypt_aes_gcm(key: bytes, nonce: bytes, plaintext: bytes,
         Ciphertext including authentication tag
         
     Raises:
-        ValueError: If key or nonce have incorrect lengths
+        CryptoError: If key or nonce have incorrect lengths
         cryptography.exceptions.InvalidKey: If encryption fails
     """
     if len(key) != 32:
-        raise ValueError("Key must be 32 bytes for AES-256")
+        raise CryptoError("Key must be 32 bytes for AES-256")
     if len(nonce) != 12:
-        raise ValueError("Nonce must be 12 bytes for AES-GCM")
+        raise CryptoError("Nonce must be 12 bytes for AES-GCM")
         
     aesgcm = AESGCM(key)
     return aesgcm.encrypt(nonce, plaintext, associated_data)
@@ -190,13 +213,13 @@ def decrypt_aes_gcm(key: bytes, nonce: bytes, ciphertext: bytes,
         Decrypted plaintext
         
     Raises:
-        ValueError: If key or nonce have incorrect lengths
+        CryptoError: If key or nonce have incorrect lengths
         cryptography.exceptions.InvalidTag: If authentication fails
     """
     if len(key) != 32:
-        raise ValueError("Key must be 32 bytes for AES-256")
+        raise CryptoError("Key must be 32 bytes for AES-256")
     if len(nonce) != 12:
-        raise ValueError("Nonce must be 12 bytes for AES-GCM")
+        raise CryptoError("Nonce must be 12 bytes for AES-GCM")
         
     aesgcm = AESGCM(key)
     return aesgcm.decrypt(nonce, ciphertext, associated_data)
@@ -216,8 +239,23 @@ def generate_random_bytes(length: int) -> bytes:
         Cryptographically secure random bytes
         
     Raises:
-        ValueError: If length is negative
+        CryptoError: If length is negative
     """
     if length < 0:
-        raise ValueError("Length must be non-negative")
+        raise CryptoError("Length must be non-negative")
     return os.urandom(length)
+
+
+def secure_zero(byte_array: bytearray) -> None:
+    """
+    Securely zero out a bytearray in memory.
+    
+    Useful for wiping sensitive data like derived keys when they are
+    no longer needed. Must be a mutable bytearray, not bytes.
+    
+    Args:
+        byte_array: Mutable bytearray to wipe
+    """
+    for i in range(len(byte_array)):
+        byte_array[i] = 0
+

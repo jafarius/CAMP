@@ -1,17 +1,13 @@
-"""
-I/O operations for CAMP protocol.
-
-This module handles all input/output operations for the CAMP protocol,
-including fetching media references, saving/loading artifacts, and
-managing payload ciphertext storage.
-
-Supports both local file operations and HTTP/HTTPS URL fetching for
-maximum flexibility in media reference sources.
-"""
-
 import os
 import urllib.request
+import urllib.parse
 from pathlib import Path
+from typing import BinaryIO, ContextManager
+import contextlib
+
+from .exceptions import MediaRefError
+
+MAX_FILE_SIZE = 100 * 1024 * 1024  # 100MB limit
 
 
 def fetch_media_ref(media_ref: str, media_ref_type: str) -> bytes:
@@ -29,18 +25,36 @@ def fetch_media_ref(media_ref: str, media_ref_type: str) -> bytes:
         Raw bytes of the media reference content
         
     Raises:
-        ValueError: If media_ref_type is not supported
-        IOError: If media reference cannot be accessed
-        urllib.error.URLError: If URL cannot be fetched
+        MediaRefError: If media_ref_type is not supported, or access fails
     """
     if media_ref_type == "url":
-        with urllib.request.urlopen(media_ref) as response:
-            return response.read()
+        parsed = urllib.parse.urlparse(media_ref)
+        if parsed.scheme not in ('http', 'https'):
+            raise MediaRefError(f"Unsupported URL scheme: {parsed.scheme}")
+            
+        try:
+            with urllib.request.urlopen(media_ref, timeout=30) as response:
+                content = response.read(MAX_FILE_SIZE + 1)
+                if len(content) > MAX_FILE_SIZE:
+                    raise MediaRefError(f"Media reference exceeds size limit ({MAX_FILE_SIZE} bytes)")
+                return content
+        except Exception as e:
+            raise MediaRefError(f"Failed to fetch media URL: {e}")
+            
     elif media_ref_type == "file":
-        with open(media_ref, 'rb') as f:
-            return f.read()
+        path = Path(media_ref)
+        if not path.is_file():
+            raise MediaRefError(f"Media file not found or not a file: {media_ref}")
+        if path.stat().st_size > MAX_FILE_SIZE:
+            raise MediaRefError(f"Media file exceeds size limit ({MAX_FILE_SIZE} bytes)")
+            
+        try:
+            with open(media_ref, 'rb') as f:
+                return f.read()
+        except Exception as e:
+            raise MediaRefError(f"Failed to read media file: {e}")
     else:
-        raise ValueError(f"Unsupported media_ref_type: {media_ref_type}")
+        raise MediaRefError(f"Unsupported media_ref_type: {media_ref_type}")
 
 
 def fetch_payload_ciphertext(payload_locator: str, locator_type: str) -> bytes:
@@ -58,18 +72,31 @@ def fetch_payload_ciphertext(payload_locator: str, locator_type: str) -> bytes:
         Encrypted payload bytes
         
     Raises:
-        ValueError: If locator_type is not supported
-        IOError: If payload cannot be accessed
-        urllib.error.URLError: If URL cannot be fetched
+        MediaRefError: If locator_type is not supported or access fails
     """
     if locator_type == "url":
-        with urllib.request.urlopen(payload_locator) as response:
-            return response.read()
+        parsed = urllib.parse.urlparse(payload_locator)
+        if parsed.scheme not in ('http', 'https'):
+            raise MediaRefError(f"Unsupported URL scheme: {parsed.scheme}")
+            
+        try:
+            with urllib.request.urlopen(payload_locator, timeout=30) as response:
+                return response.read()
+        except Exception as e:
+            raise MediaRefError(f"Failed to fetch payload from URL: {e}")
+            
     elif locator_type == "file":
-        with open(payload_locator, 'rb') as f:
-            return f.read()
+        path = Path(payload_locator)
+        if not path.is_file():
+            raise MediaRefError(f"Payload file not found or not a file: {payload_locator}")
+            
+        try:
+            with open(payload_locator, 'rb') as f:
+                return f.read()
+        except Exception as e:
+            raise MediaRefError(f"Failed to read payload file: {e}")
     else:
-        raise ValueError(f"Unsupported locator_type: {locator_type}")
+        raise MediaRefError(f"Unsupported locator_type: {locator_type}")
 
 
 def save_payload_ciphertext(payload_ciphertext: bytes, payload_locator: str, locator_type: str) -> None:
@@ -141,3 +168,51 @@ def load_artifact(artifact_path: str) -> str:
     """
     with open(artifact_path, 'r') as f:
         return f.read().strip()
+
+
+@contextlib.contextmanager
+def open_payload_ciphertext_stream(payload_locator: str, locator_type: str) -> ContextManager[BinaryIO]:
+    """
+    Open a readable binary stream for the payload ciphertext.
+    
+    Args:
+        payload_locator: Path or URL
+        locator_type: 'file' or 'url'
+        
+    Yields:
+        Readable binary stream
+    """
+    if locator_type == 'file':
+        path = Path(payload_locator)
+        if not path.is_file():
+            raise MediaRefError(f"Payload file not found: {payload_locator}")
+        with open(payload_locator, 'rb') as f:
+            yield f
+    elif locator_type == 'url':
+        parsed = urllib.parse.urlparse(payload_locator)
+        if parsed.scheme not in ('http', 'https'):
+            raise MediaRefError(f"Unsupported URL scheme: {parsed.scheme}")
+        try:
+            with urllib.request.urlopen(payload_locator, timeout=30) as response:
+                yield response
+        except Exception as e:
+            raise MediaRefError(f"Failed to open payload URL: {e}")
+    else:
+        raise MediaRefError(f"Unsupported locator_type: {locator_type}")
+
+
+@contextlib.contextmanager
+def open_payload_output_stream(payload_locator: str, locator_type: str) -> ContextManager[BinaryIO]:
+    """
+    Open a writable binary stream for the payload ciphertext.
+    """
+    if locator_type == 'file':
+        Path(payload_locator).parent.mkdir(parents=True, exist_ok=True)
+        with open(payload_locator, 'wb') as f:
+            yield f
+    elif locator_type == 'url':
+        # URL writing is manual
+        print(f"Streaming upload to URL is not supported. Please write to file and upload manually to: {payload_locator}")
+        raise MediaRefError(f"Streaming write to URL {payload_locator} is not supported.")
+    else:
+        raise MediaRefError(f"Unsupported locator_type: {locator_type}")

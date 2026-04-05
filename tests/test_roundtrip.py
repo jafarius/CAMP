@@ -5,9 +5,12 @@ import tempfile
 import json
 import pytest
 from pathlib import Path
+
+from hypothesis import given, strategies as st
 from camp.core import encode_payload, decode_payload
 from camp.artifact import build_artifact, parse_artifact
 from camp.crypto import crc32
+from camp.exceptions import ArtifactError
 
 
 def create_test_media_file() -> str:
@@ -89,7 +92,7 @@ def test_artifact_crc_tamper_detection():
             tampered_artifact = artifact_string[:-1] + ('X' if artifact_string[-1] != 'X' else 'Y')
             
             # Attempt to decode tampered artifact
-            with pytest.raises(ValueError, match="Failed to parse artifact"):
+            with pytest.raises(ArtifactError, match="Artifact CRC mismatch|Failed to parse artifact"):
                 decode_payload(tampered_artifact, access_map)
                 
         finally:
@@ -179,14 +182,67 @@ def test_artifact_build_parse_roundtrip():
     artifact_string = build_artifact(kdf_salt, nonce, locator_ct, payload_ct_tag_hint)
     
     # Parse artifact
-    parsed_salt, parsed_nonce, parsed_locator_ct, parsed_hint = parse_artifact(artifact_string)
+    parsed_version, parsed_salt, parsed_nonce, parsed_locator_ct, parsed_hint = parse_artifact(artifact_string)
     
     # Verify
+    assert parsed_version == b'\x01'
     assert parsed_salt == kdf_salt
     assert parsed_nonce == nonce
     assert parsed_locator_ct == locator_ct
     assert parsed_hint == payload_ct_tag_hint
 
 
+@given(st.binary(min_size=0, max_size=1024))
+def test_hypothesis_random_payloads(random_payload):
+    """Property-based test: verify encode/decode works for random payloads."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        media_file = create_test_media_file()
+        payload_file = os.path.join(tmpdir, "payload.bin")
+        try:
+            access_map = create_test_access_map(media_file, payload_file)
+            art, payload_ct = encode_payload(random_payload, access_map)
+            with open(payload_file, 'wb') as f:
+                f.write(payload_ct)
+            dec = decode_payload(art, access_map)
+            assert dec == random_payload
+        finally:
+            os.unlink(media_file)
+
+
+def test_empty_payload():
+    """Test that an empty payload encodes and decodes properly."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        media_file = create_test_media_file()
+        payload_file = os.path.join(tmpdir, "payload.bin")
+        try:
+            access_map = create_test_access_map(media_file, payload_file)
+            art, payload_ct = encode_payload(b"", access_map)
+            with open(payload_file, 'wb') as f:
+                f.write(payload_ct)
+            dec = decode_payload(art, access_map)
+            assert dec == b""
+        finally:
+            os.unlink(media_file)
+
+
+def test_large_payload():
+    """Test that a 1MB payload encodes and decodes properly."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        media_file = create_test_media_file()
+        payload_file = os.path.join(tmpdir, "payload.bin")
+        try:
+            access_map = create_test_access_map(media_file, payload_file)
+            large_payload = os.urandom(1024 * 1024)  # 1MB
+            
+            art, payload_ct = encode_payload(large_payload, access_map)
+            with open(payload_file, 'wb') as f:
+                f.write(payload_ct)
+            dec = decode_payload(art, access_map)
+            assert dec == large_payload
+        finally:
+            os.unlink(media_file)
+
+
 if __name__ == '__main__':
     pytest.main([__file__])
+
